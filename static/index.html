@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TrustDesk · Support Operations</title>
+  <style>
+    :root{font-family:Inter,Segoe UI,sans-serif;color:#172033;background:#f4f7fb}body{max-width:1180px;margin:0 auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand{font-size:25px;font-weight:800}.brand span{color:#4866e8}.layout{display:grid;grid-template-columns:310px 1fr;gap:18px}.card{background:white;border:1px solid #e1e6f0;border-radius:14px;padding:18px;box-shadow:0 4px 18px #22335d0a}button{width:100%;border-radius:9px;padding:10px;border:1px solid #ccd4e3;background:white;font:inherit}button{background:#4866e8;color:white;border:0;cursor:pointer;margin-top:8px}button.secondary{background:#e9edff;color:#3147a5}.muted{color:#68738a;font-size:13px}.pill{display:inline-block;border-radius:99px;background:#eef1f8;padding:4px 9px;font-size:12px;margin:3px}.result{white-space:pre-wrap;background:#f7f9fc;border-radius:9px;padding:13px;margin-top:12px;min-height:120px;font-size:13px}.ticket{padding:10px;border-bottom:1px solid #edf0f5;cursor:pointer}.ticket:hover{background:#f6f8ff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}@media(max-width:800px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header><div class="brand"><span>Trust</span>Desk</div><div class="muted">AI support operations · local demo</div></header>
+  <div class="layout"><section class="card"><h2>Tickets</h2><div id="tickets">Loading…</div></section>
+    <main class="card"><h2 id="title">Select a ticket</h2><div id="context" class="muted">Choose a seeded ticket to inspect its customer and order context.</div>
+      <div class="grid"><button onclick="run('triage')">Run triage</button><button onclick="run('draft-reply')">Generate cited draft</button><button class="secondary" onclick="run('eval')">Run evaluation suite</button><div id="result" class="result wide">Results will appear here.</div></div>
+    </main>
+  </div>
+<script>
+let selected=null;
+async function api(path,options={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...options});const data=await r.json();if(!r.ok)throw new Error(data.error||'Request failed');return data}
+async function load(){const data=await api('/tickets');document.querySelector('#tickets').innerHTML=data.tickets.map(t=>`<div class="ticket" onclick="selectTicket('${t.ticket_id}')"><b>${t.subject}</b><br><span class="muted">${t.ticket_id} · ${t.status}</span></div>`).join('')}
+async function selectTicket(id){selected=await api('/tickets/'+id);document.querySelector('#title').textContent=selected.ticket.subject;document.querySelector('#context').innerHTML=`<span class="pill">${selected.ticket.ticket_id}</span><span class="pill">${selected.customer.name}</span><span class="pill">${selected.order?.status||'no order'}</span><br>${selected.ticket.body}`;document.querySelector('#result').textContent='Ready.'}
+async function run(type){if(type!=='eval'&&!selected){alert('Select a ticket first.');return}try{const data=type==='eval'?await api('/eval-runs',{method:'POST',body:'{}'}):await api('/tickets/'+selected.ticket.ticket_id,{method:'POST',body:JSON.stringify({operation:type})});document.querySelector('#result').textContent=JSON.stringify(data,null,2)}catch(e){document.querySelector('#result').textContent=e.message}}
+load();
+</script>
+</body></html>
