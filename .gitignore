@@ -1,4 +1,6 @@
 trustdesk_seed.db
+trustdesk.db
+*.db
 *.sqlite
 *.sqlite3
 __pycache__/
